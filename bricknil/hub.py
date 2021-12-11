@@ -100,6 +100,7 @@ class Hub(Process):
                     await sleep(0.1)
                 else:
                     await sleep(1)
+        await self.emit('connected')
 
     async def _disconnect(self):
         """
