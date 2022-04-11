@@ -334,7 +334,7 @@ class Peripheral(Process):
         self.port = port
         self.message_handler = hub.send_message
         self.message_info("%s attached to %s, port %d" % (self, hub, port))
-        await self._activate_updates()
+        await self.activate_updates()
 
     def _is_attached(self):
         """
@@ -343,7 +343,7 @@ class Peripheral(Process):
         """
         return self.message_handler is not None
 
-    async def _activate_updates(self):
+    async def activate_updates(self):
         """ Send a message to the sensor to activate updates
 
             Called via an 'attach' message from
