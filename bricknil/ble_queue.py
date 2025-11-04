@@ -96,10 +96,10 @@ class BLEventQ(Process):
            Returns:
               device : Matching device (None if no matches)
         """
-        for device in devices:
+        for device, device_manufacturer_id in devices:
             self.message(f'checking manufacturer ID for device named {device.name} for {name}')
             # Get the device manufacturer id from the advertised data if present
-            if device.manufacturer_id == manufacturer_id or device.name == name:
+            if device_manufacturer_id == manufacturer_id or device.name == name:
                 if not address:
                     return device
                 else:
@@ -109,7 +109,7 @@ class BLEventQ(Process):
                     else:
                         self.message(f'Address {ble_address} is not a match')
             else:
-                self.message(f'No match for device with advertised data {device.manufacturer_id}')
+                self.message(f'No match for device with advertised data {device_manufacturer_id}')
 
         return None
 
@@ -128,15 +128,25 @@ class BLEventQ(Process):
         found = False
         while not found and timeout > 0:
             print('Awaiting on bleak discover')
-            devices = await bleak.discover(timeout=1)
+            discovered_devices_and_advertisement_data = await bleak.BleakScanner.discover(timeout=1, return_adv=True)
             print('Done Awaiting on bleak discover')
+
+            devices_adv_data = []
+            for device, adv_data in discovered_devices_and_advertisement_data.values():
+                if str(uart_uuid) in adv_data.service_uuids:
+                    devices_adv_data.append([device, adv_data])
+
             # Filter out no-matching uuid
-            devices = [d for d in devices if str(uart_uuid) in d.metadata['uuids']]
+            # devices = [d for d in devices if str(uart_uuid) in d.metadata['uuids']] #TODO RS fix 
+            
+            devices = []
             # Now, extract the manufacturer_id
-            for device in devices:
-                assert len(device.metadata['manufacturer_data']) == 1
-                data = next(iter(device.metadata['manufacturer_data'].values())) # Get the one and only key
-                device.manufacturer_id = data[1]
+            for device, adv_data in devices_adv_data:
+                assert len(adv_data.manufacturer_data) == 1
+                data = next(iter(adv_data.manufacturer_data.values())) # Get the one and only key
+                device_manufacturer_id = data[1]
+                devices.append([device, device_manufacturer_id])
+
 
             device = self._check_devices_for(devices, ble_name, ble_manufacturer_id,  ble_id)
             if device:
