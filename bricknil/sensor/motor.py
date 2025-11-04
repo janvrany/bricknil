@@ -54,11 +54,11 @@ class Motor(Peripheral):
         # Check if there's a ramp task in progress
         if self.ramp_in_progress_task:
             # Check if it's this current task or not
-            current = await current_task()
+            current = current_task()
             if current != self.ramp_in_progress_task:
                 # We're trying to set the speed
                 # outside a previously in-progress ramp, so cancel the previous ramp
-                await self.ramp_in_progress_task.cancel()
+                self.ramp_in_progress_task.cancel()
                 self.ramp_in_progress_task = None
                 self.message_debug(f'Canceling previous speed ramp in progress')
 
@@ -94,7 +94,7 @@ class Motor(Peripheral):
             self.ramp_in_progress_task = None
 
         self.message_debug(f'Starting ramp of speed: {start_speed} -> {target_speed} ({ramp_time_ms/1000}s)')
-        self.ramp_in_progress_task = await spawn(_ramp_speed, daemon = True)
+        self.ramp_in_progress_task = spawn(_ramp_speed())
 
 class TachoMotor(Motor):
 
